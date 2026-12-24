@@ -1,86 +1,115 @@
-# Add recordings and keypad menu options
+# Create your own menu/audio pack
 
-No AI is required. Record a person, use audio you are authorized to use, or
-prepare recordings in an ordinary audio editor. The supplied HR audio remains
-unchanged unless you intentionally replace it.
+Packs are independent folders. No recordings or business-specific flow is
+bundled. You choose the spoken content and keypad choices. Use your own recordings
+or audio you are authorized to use. No AI is required.
 
-## Replace a recording
+## Copy the starter
 
-1. Stop the server with Ctrl+C.
-2. Record/export a **WAV: signed PCM 16-bit, mono, 8000 Hz** in an audio editor.
-   Do not rename an MP3 to WAV. Export to the specified format.
-3. Identify the prompt ID in `menus.hr-mr.json`, for example `main` or
-   `leaf_1_1_mark_attendance`. In PowerShell from the extracted app folder:
+From the app folder:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Import-Wav.ps1 -InputWav 'C:\Recordings\welcome.wav' -PromptId main -Replace
+New-Item -ItemType Directory -Path packs/custom -Force
+Copy-Item packs/starter packs/custom/my-pack -Recurse
 ```
 
-The importer checks the WAV format and extracts PCM samples into
-`audio-hr-mr\main.raw`. It does not synthesize speech or resample an unsupported
-file. For a new ID omit `-Replace`; an existing prompt is protected by default.
-`-AudioDirectory` can select another audio folder.
+Each pack contains:
 
-4. Double-click Validate-Menu.cmd, then Start-Server.cmd. From source use
-   `dotnet run -c Release -- --validate-menu` and `dotnet run -c Release`.
-
-## Add an option to an existing menu
-
-The JSON `Tree` maps prompt IDs to nodes. Each node contains:
-
-- `Parent`: the node reached by pressing `*`.
-- `Choices`: key-to-node mappings. Available service keys are `1` through `8`.
-- `Leaf`: true for a spoken instruction, false for a menu.
-
-`0` is reserved for simulated support, `9` and `#` replay, and `*` goes back.
-Do not assign those keys to service choices. Every node needs a matching `.raw`
-recording. Filenames/IDs use ASCII letters, digits, underscores, or hyphens.
-
-For example, add key `6` to the attendance menu's existing Choices object:
-
-```json
-"6": "leaf_attendance_help"
+```text
+my-pack/
+  pack.json
+  menu.json
+  audio/
+    (your imported recordings)
 ```
 
-Add this entry to Tree (preserving all the other entries and commas):
+pack.json selects the name and relative paths:
 
 ```json
-"leaf_attendance_help": {
-  "Parent": "menu_1_attendance_leave",
-  "Choices": {},
-  "Leaf": true
+{ "Name": "My local IVR", "MenuFile": "menu.json", "AudioDirectory": "audio" }
+```
+
+Manifest paths must stay inside the pack folder. Select a pack with
+`--pack packs/custom/my-pack`, or change PackDirectory in appsettings.json.
+packs/custom is ignored by Git. Custom packs are excluded from portable builds.
+
+## Record and import prompts
+
+Export recordings from an ordinary audio editor as **WAV signed PCM 16-bit,
+mono, 8000 Hz**. Renaming an MP3 to WAV does not convert it. The importer extracts
+PCM samples; it does not generate speech or convert incompatible formats.
+
+The starter needs five recordings whose content you decide:
+
+| Prompt ID | Purpose |
+| --- | --- |
+| main | Welcome and available choices/navigation |
+| option_one | Your example option's information |
+| invalid | Invalid-key message |
+| timeout | No-input message |
+| goodbye | Closing message |
+
+Example import:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Import-Wav.ps1 -PackDirectory packs/custom/my-pack -InputWav 'C:\Recordings\main.wav' -PromptId main
+```
+
+Repeat for the other IDs using their WAVs. Add -Replace only to intentionally
+replace an existing prompt. The importer writes <PromptId>.raw in the selected
+pack's audio folder. Raw files must contain samples without WAV headers.
+There is no fallback recording, voice, tone or music.
+
+## Edit menu.json
+
+```json
+{
+  "Start": "main",
+  "Navigation": { "#": "repeat", "*": "back", "0": "home", "9": "end" },
+  "Common": { "Invalid": "invalid", "Timeout": "timeout", "Goodbye": "goodbye" },
+  "Nodes": {
+    "main": {
+      "Label": "Main menu", "Prompt": "main", "Parent": "main",
+      "Choices": { "1": "option_one" }
+    },
+    "option_one": {
+      "Label": "Option one", "Prompt": "option_one", "Parent": "main",
+      "Choices": {}
+    }
+  }
 }
 ```
 
-Add a label under Captions:
+Add an option by mapping an unused key in Choices to a new node ID, adding the
+node, and importing the recording named by its Prompt. For nested menus, give
+the new node its own Choices. Empty Choices plays an instruction. Parent is the
+destination for back. The Start node must be its own parent.
 
-```json
-"leaf_attendance_help": "Attendance help"
+Navigation mappings are configurable. Supported actions: repeat, back, home,
+end. Remaining 0-9, * or # keys can be service choices. A global navigation key
+cannot also be a choice. Node/prompt IDs use ASCII letters, digits, underscores
+or hyphens. Multiple nodes may reuse a Prompt.
+
+Replace the parent menu's recording when changing its choices so spoken content
+matches JSON. The server does not turn labels or menu JSON into speech.
+
+For an optional navigation message after selected recordings, set
+Common.Navigation to its prompt ID and AppendNavigation to true on those nodes.
+Supply that recording yourself. It is not appended to errors or goodbye.
+
+## Validate and run
+
+```powershell
+.\Saarthi.Sip.exe --pack packs/custom/my-pack --validate-menu
+.\Saarthi.Sip.exe --pack packs/custom/my-pack --check-audio
+.\Start-Server.cmd --pack packs/custom/my-pack
 ```
 
-Import `leaf_attendance_help.wav` with PromptId `leaf_attendance_help`. Also
-replace the **attendance menu recording** so it actually announces option 6.
-Changing JSON does not change speech in an existing recording.
+Source equivalent: `dotnet run -c Release -- --pack packs/custom/my-pack`.
+Validation checks targets, parents, cycles, unreachable nodes, reserved keys and
+safe IDs. Audio checking requires all referenced recordings. Three invalid keys
+or two idle waits end the call using your Goodbye recording. Keys interrupt
+playback. Restart after changing packs or settings.
 
-For another submenu, set Leaf to false and add Choices leading to child nodes.
-Each child must name that submenu as its Parent. The validator checks targets,
-reserved keys, parent consistency, cycles, unreachable nodes and missing audio.
-The root is `main` with Parent `main`; retain the `support` node.
-
-Leaf playback automatically appends `navigation.raw`. The menu recordings must
-announce their own choices; they do not get the leaf navigation appended.
-If changing global navigation, update both code and the related recordings.
-
-## Create another menu pack
-
-Copy `menus.hr-mr.json` to a new menu filename, create a separate audio folder,
-and set `MenuFile`, `AudioDirectory`, and `Language` in your configuration.
-Keep `AllowPartialAudio` false so missing prompts fail validation.
-Set extension, ports, idle timeout and maximum call duration in appsettings.json.
-Restart the server after editing. Keep SIP/RTP ports consistent with firewall
-rules and tunnels. Use an even RTP port and leave the next port available for RTCP.
-
-The bank menu file uses the older schema and is preserved separately. This guide
-describes the newer HR tree schema. There is no visual menu editor yet.
-JSON edits change navigation only; database actions, real support transfer,
-speech recognition, and multiple simultaneous calls need further implementation.
+There is no visual menu editor or automatic business action. Real data APIs,
+speech recognition, human transfers and simultaneous callers are outside this demo.

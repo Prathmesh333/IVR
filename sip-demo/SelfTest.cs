@@ -1,112 +1,65 @@
+using System.Net;
 using Saarthi;
-
 public static class SelfTest
 {
     public static void Run(string root)
     {
-        var data = MenuEngine.Load(Path.Combine(root, "menus.json"));
         int checks = 0;
-        void Check(bool value, string name) { if (!value) throw new Exception("FAIL: " + name); checks++; }
-        foreach (char branch in "123456789")
+        void Check(bool value, string label) { if (!value) throw new Exception("FAIL: " + label); checks++; }
+        var pack = LocalPack.Load(Path.Combine(root, "packs/starter")); var menu = pack.Menu;
+        MenuValidation.Check(menu);
+        Check(menu.Nodes.Count == 2, "Neutral starter tree");
+        Check(pack.Audio.Missing(menu).Length == 5, "Starter contains no recordings");
+        foreach (var node in menu.Nodes.Keys)
         {
-            var e = new MenuEngine(data);
-            e.Key(branch);
-            Check(e.Node == "menu", "Main branch " + branch);
-            Check(e.Key('#') == data.Menus[branch - '1'].Id, "Replay branch");
-            foreach (char leaf in "123")
-            {
-                e = new MenuEngine(data); e.Key(branch); e.Key(leaf);
-                Check(e.Node != "menu", "Leaf exists " + branch + leaf);
-                e.Key('*'); Check(e.Node == "menu", "Back from leaf");
-                e.Key('0'); Check(e.Node == "main", "Return main");
-            }
+            var e = new MenuEngine(menu); if (node != menu.Start) e.Key('1');
+            Check(e.Node == node, "Route " + node);
+            Check(e.Key('#') == menu.Nodes[node].Prompt, "Replay");
+            Check(e.Key('*') == menu.Nodes[menu.Nodes[node].Parent].Prompt, "Back");
+            e = new(menu); if (node != menu.Start) e.Key('1');
+            Check(e.Key('0') == menu.Nodes[menu.Start].Prompt, "Home");
+            e = new(menu); if (node != menu.Start) e.Key('1');
+            Check(e.Key('8') == menu.Common.Invalid && e.Node == node, "Invalid preserves position");
+            Check(e.Key('#') == menu.Nodes[node].Prompt, "Invalid preserves replay");
+            e.Key('8'); Check(e.Key('8') == menu.Common.Goodbye && e.Finished, "Invalid limit");
         }
-        var payment = new MenuEngine(data);
-        foreach (var k in "411") payment.Key(k);
-        Check(payment.Payment == "verified" && payment.Node == "retry", "Yes permits retry");
-        payment.Key('1'); Check(payment.Payment == "approved", "Retry approves");
-        payment.Key('1'); Check(payment.Payment == "approved", "Extra retry cannot charge again");
-        payment.Key('0'); payment.Key('4'); payment.Key('1');
-        Check(payment.Node == "result" && payment.Prompt == "payment-approved", "Already completed payment terminal");
-        var rejected = new MenuEngine(data);
-        foreach (var k in "412041") rejected.Key(k);
-        Check(rejected.Payment == "blocked" && rejected.Node == "result", "Rejected payment cannot be verified again");
-        var card = new MenuEngine(data);
-        foreach (var k in "311") card.Key(k);
-        Check(card.CardBlocked, "Card blocked after confirmation");
-        var cancelled = new MenuEngine(data);
-        foreach (var k in "312") cancelled.Key(k);
-        Check(!cancelled.CardBlocked, "Card blocking cancellation");
-        var errors = new MenuEngine(data);
-        errors.Key('4'); errors.Key('9');
-        Check(errors.Prompt == "payments" && errors.Key('#') == "payments", "Invalid preserves replay target");
-        errors.Key('9'); errors.Key('9'); Check(errors.Finished, "Invalid limit ends call");
-        var silent = new MenuEngine(data);
-        silent.Timeout(); Check(!silent.Finished, "First silence retries");
-        silent.Timeout(); Check(silent.Finished && silent.Payment == "held", "Silence never approves");
-        var request = new MenuEngine(data);
-        request.Key('1'); request.Key('3'); request.Key('#');
-        Check(request.Requests == 1, "Replay doesn't duplicate a request");
-        var previewIds = new HashSet<string>(data.Menus.Select(m => m.Id)) { "main", "navigation", "invalid", "timeout" };
-        foreach (char branch in "123456789")
+        var nested = menu with { Nodes = menu.Nodes.ToDictionary(x => x.Key, x => x.Value with { Choices = new(x.Value.Choices) }) };
+        nested.Nodes["option_one"].Choices["2"] = "detail";
+        nested.Nodes["detail"] = new("detail", "option_one", new(), "Detail");
+        MenuValidation.Check(nested);
+        var deep = new MenuEngine(nested); deep.Key('1');
+        Check(deep.Key('2') == "detail", "Arbitrary nested menu");
+        Check(deep.Key('*') == menu.Nodes["option_one"].Prompt, "Nested parent");
+        Check(deep.Key('*') == menu.Nodes[menu.Start].Prompt, "Nested return to start");
+        var idle = new MenuEngine(menu);
+        Check(idle.Timeout() == menu.Common.Timeout && !idle.Finished, "First idle wait");
+        Check(idle.Timeout() == menu.Common.Goodbye && idle.Finished, "Second idle ends call");
+        var end = new MenuEngine(menu); Check(end.Key('9') == menu.Common.Goodbye && end.Finished, "End key");
+        Check(end.Key('1') == menu.Common.Goodbye, "Ended call stays ended");
+        var mapped = menu with { Navigation = new() { ["2"] = "repeat", ["*"] = "home", ["#"] = "end" } };
+        MenuValidation.Check(mapped); var custom = new MenuEngine(mapped); custom.Key('1');
+        Check(custom.Key('2') == menu.Nodes["option_one"].Prompt, "Custom repeat");
+        Check(custom.Key('*') == menu.Nodes[menu.Start].Prompt, "Custom home");
+        Check(custom.Key('#') == menu.Common.Goodbye, "Custom end");
+        void Reject(Action<MenuData> change, string label)
         {
-            var preview = new MenuEngine(data, previewIds.Contains);
-            preview.Key(branch);
-            foreach (char leaf in "123")
-            {
-                Check(preview.Key(leaf) == "invalid" && preview.Node == "menu", "Unavailable voice keeps service menu");
-                Check(preview.Payment == "held" && !preview.CardBlocked && preview.Requests == 0, "Unavailable voice causes no banking action");
-            }
-            Check(preview.Key('#') == data.Menus[branch - '1'].Id && !preview.Finished, "Preview replay after missing recordings");
+            var copy = menu with { Nodes = menu.Nodes.ToDictionary(x => x.Key, x => x.Value with { Choices = new(x.Value.Choices) }), Navigation = new(menu.Navigation) };
+            change(copy); bool rejected = false;
+            try { MenuValidation.Check(copy); } catch (InvalidDataException) { rejected = true; }
+            Check(rejected, label);
         }
-        previewIds.Add("balance-1");
-        var availableLeaf = new MenuEngine(data, previewIds.Contains);
-        availableLeaf.Key('2');
-        Check(availableLeaf.Key('1') == "balance-1" && availableLeaf.Node == "result", "A newly installed recording is usable");
-        var incompleteCard = new HashSet<string>(previewIds) { "confirm-card", "card-blocked" };
-        var guarded = new MenuEngine(data, incompleteCard.Contains);
-        guarded.Key('3');
-        Check(guarded.Key('1') == "invalid" && !guarded.CardBlocked, "Incomplete confirmation path stays disabled");
-        var fullPreview = new MenuEngine(data, _ => true);
-        foreach (char digit in "4111") fullPreview.Key(digit);
-        Check(fullPreview.Payment == "approved", "Completed voice pack enables payment workflow");
-        var hrPath = Path.Combine(root, "menus.hr-mr.json");
-        if (File.Exists(hrPath))
-        {
-            var hr = MenuEngine.Load(hrPath);
-            MenuValidation.Check(hr);
-            Check(true, "Valid HR tree passes structural validation");
-            void InvalidTree(Action<Dictionary<string, TreeNode>> mutate, string label)
-            {
-                var nodes = hr.Tree!.ToDictionary(x => x.Key, x => x.Value with { Choices = new Dictionary<string, string>(x.Value.Choices) });
-                mutate(nodes);
-                bool rejected = false;
-                try { MenuValidation.Check(hr with { Tree = nodes }); } catch (InvalidDataException) { rejected = true; }
-                Check(rejected, label);
-            }
-            InvalidTree(t => t["main"].Choices["9"] = "support", "Reserved navigation key rejected");
-            InvalidTree(t => t["main"].Choices["7"] = "missing", "Missing target rejected");
-            InvalidTree(t => t["menu_1_attendance_leave"] = t["menu_1_attendance_leave"] with { Parent = "menu_1_attendance_leave" }, "Parent cycle rejected");
-            InvalidTree(t => t["../outside"] = new TreeNode("main", new()), "Unsafe prompt path rejected");
-            InvalidTree(t => t["orphan"] = new TreeNode("main", new()), "Unreachable prompt rejected");
-            void Walk(string node, string route)
-            {
-                var e = new MenuEngine(hr);
-                foreach (var digit in route) e.Key(digit);
-                Check(e.Node == node, "HR route " + route);
-                Check(e.Key('9') == node && e.Key('#') == node, "HR replay " + route);
-                Check(e.Key('0') == "support", "HR simulated support");
-                Check(e.Key('*') == node, "HR return from support");
-                Check(e.Key('*') == hr.Tree![node].Parent, "HR parent " + route);
-                var invalid = new MenuEngine(hr);
-                foreach (var digit in route) invalid.Key(digit);
-                Check(invalid.Key('8') == "invalid" && invalid.Prompt == node, "HR invalid preserves node");
-                foreach (var edge in hr.Tree![node].Choices) Walk(edge.Value, route + edge.Key);
-            }
-            Walk("main", "");
-            var idle = new MenuEngine(hr);
-            Check(idle.Timeout() == "timeout" && idle.Timeout() == "goodbye" && idle.Finished, "HR idle termination");
-        }
-        Console.WriteLine($"PASS: {checks} menu/state assertions.");
+        Reject(m => m.Nodes["main"].Choices["#"] = "option_one", "Reserved key");
+        Reject(m => m.Nodes["main"].Choices["2"] = "missing", "Missing target");
+        Reject(m => m.Nodes["option_one"] = m.Nodes["option_one"] with { Parent = "missing" }, "Missing parent");
+        Reject(m => m.Nodes["option_one"] = m.Nodes["option_one"] with { Parent = "option_one" }, "Parent cycle");
+        Reject(m => m.Nodes["option_one"] = m.Nodes["option_one"] with { Prompt = "../outside" }, "Prompt path");
+        Reject(m => m.Nodes["orphan"] = new("orphan", "main", new()), "Unreachable node");
+        Reject(m => m.Navigation["7"] = "unsupported", "Unknown navigation");
+        Reject(m => m.Nodes["option_one"] = m.Nodes["option_one"] with { AppendNavigation = true }, "Missing navigation prompt");
+        foreach (var ip in new[] { "127.0.0.1", "10.2.3.4", "172.16.1.1", "172.31.1.1", "192.168.2.3", "169.254.1.2" }) Check(LanNetwork.IsLocal(IPAddress.Parse(ip)), "Local " + ip);
+        foreach (var ip in new[] { "0.0.0.0", "8.8.8.8", "172.32.1.1", "::1" }) Check(!LanNetwork.IsLocal(IPAddress.Parse(ip)), "Unsupported " + ip);
+        Check(LanNetwork.SameSubnet(IPAddress.Parse("192.168.1.2"), IPAddress.Parse("192.168.1.3"), 24), "Same subnet");
+        Check(!LanNetwork.SameSubnet(IPAddress.Parse("192.168.2.2"), IPAddress.Parse("192.168.1.3"), 24), "Other subnet");
+        Console.WriteLine($"PASS: {checks} modular menu and LAN assertions.");
     }
 }

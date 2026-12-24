@@ -1,173 +1,124 @@
-# Run the IVR manually
+# Manual setup: same-network IVR
 
-This is a keypad-controlled Marathi Payroll & HR helpdesk. It plays supplied
-recordings and follows a JSON menu tree. No AI assistant, LLM, STT, TTS service,
-Google account, API key, or Python installation is needed to run the phone demo.
-It makes SIP internet calls, not calls through a mobile carrier's regular dialer.
-Only one caller can use each running server at a time.
+Run the server on a Windows PC and call it through Linphone on the same Wi-Fi
+or local network. No AI assistant, model download, API key or external calling
+service is required. The starter contains **no voice recordings**.
 
-## Option A: portable Windows app
+## Portable Windows package
 
-1. Download the Windows x64 ZIP supplied with this project. Use Windows 10/11
-   on an Intel/AMD 64-bit PC. No .NET installation is needed for this package.
-2. Right-click the ZIP, choose **Extract All**, and keep all extracted files
-   together. Do not run the EXE from inside the ZIP.
-3. Double-click **Validate-Menu.cmd**. It should report all required prompts ready.
-4. Double-click **Start-Server.cmd**. Leave its console open. It prints a call
-   address such as `sip:800@192.168.1.20:5060`. Use your printed address, not this example.
-5. For a phone on the same Wi-Fi, double-click **Enable-Phone-Access.cmd** and
-   approve Windows' administrator prompt. This opens only the configured UDP
-   SIP/audio ports from your local subnet for this EXE. Run it again if you move
-   the extracted folder. No router forwarding is required.
-6. Follow the Linphone setup below. Press Ctrl+C in the server console to stop it.
+1. Download the latest Windows x64 ZIP from this repository's Releases page.
+2. On Windows 10/11 with an Intel/AMD 64-bit PC, right-click the ZIP and choose
+   **Extract All**. Keep the extracted files together. No .NET installation is needed.
+3. Follow CUSTOM-MENUS.md: copy packs/starter to packs/custom/my-pack, edit its
+   menu and add your own recordings.
+4. Open PowerShell in the extracted app folder and validate:
 
-The EXE is unsigned. Build from source if your organization does not allow
-unsigned downloaded apps. Keep the PC awake and connected for the whole test.
-If Wi-Fi changes, restart the server and use its newly printed address.
+```powershell
+.\Saarthi.Sip.exe --pack packs/custom/my-pack --validate-menu
+.\Saarthi.Sip.exe --pack packs/custom/my-pack --check-audio
+```
 
-## Connect Linphone on the same network
+Menu validation checks structure and lists missing audio. Audio checking requires
+every recording. An empty starter is intentional.
 
-Install Linphone on Android/iOS or another computer. Phone and server PC must
-use the same local network; guest Wi-Fi/client isolation can block connections.
-Create a third-party SIP account, not an account on Linphone's public service.
+5. Start the server:
 
-| Field | Local demo value |
+```powershell
+.\Start-Server.cmd --pack packs/custom/my-pack
+```
+
+Alternatively set PackDirectory in appsettings.json and double-click
+Start-Server.cmd. The console prints a local call address such as
+`sip:800@192.168.1.20:5060`. Use your printed address.
+
+6. Double-click **Enable-Phone-Access.cmd** and approve the Windows administrator
+   prompt. It allows the configured UDP ports from the local subnet for this EXE.
+   Repeat after moving the folder or changing ports.
+7. Leave the console open, connect Linphone below, and press Ctrl+C to stop.
+
+The EXE is unsigned; build from source if your organization disallows unsigned
+apps. Keep the PC awake. Restart the server if its Wi-Fi address changes.
+
+## Linphone on another local device
+
+Phone and PC must share a network. Guest Wi-Fi isolation may prevent local
+devices from reaching each other. Create a third-party SIP account in Linphone.
+
+| Field | Value |
 | --- | --- |
-| Username | `guest1` (another tester can use `guest2`) |
-| Domain/server | PC IPv4 address printed by server, port `5060` |
-| Password | Leave empty if allowed; otherwise `Demo1234`. Local mode ignores it. |
+| Username | Any local tester name, for example guest1 |
+| Domain/server | PC IPv4 address printed by the server |
+| SIP port | 5060 unless changed in appsettings.json |
+| Password | Empty if allowed; otherwise any placeholder. Local registration ignores it. |
 | Transport | UDP |
-| Outbound proxy, if required | `sip:YOUR_PC_IP:5060;transport=udp` |
+| Proxy if required | sip:YOUR_PC_IP:5060;transport=udp |
 | Media encryption | Off for this demo |
 | Audio codecs | PCMU/G.711 u-law or PCMA/G.711 A-law |
-| Keypad/DTMF | RFC 4733 (also called RFC 2833 or RTP events) |
+| Keypad/DTMF | RFC 4733, also called RFC 2833 or RTP events |
 
-Call `sip:800@YOUR_PC_IP:5060`. The phone's regular cellular dialer will not work.
-Allow Linphone microphone access; the media return path requires outgoing RTP.
-Registration is a minimal compatibility acknowledgment, not a full SIP registrar.
+Dial `sip:800@YOUR_PC_IP:5060`. Allow microphone access. Use Linphone's keypad
+during the call. The phone's cellular dialer is not used. Only one caller is
+supported; other testers should wait. Registration is a minimal compatibility
+acknowledgment, not an account service. There are no external login credentials.
 
-## What testers can try
+Starter navigation: # repeat, * back, 0 home, 9 end. Example service choice: 1.
+Pack authors can change these mappings. Recordings must announce the actual keys.
 
-| Main key | Service |
-| --- | --- |
-| 1 | Attendance and leave |
-| 2 | Overtime |
-| 3 | Salary and payroll |
-| 4 | Reports |
-| 5 | Employee details |
-| 6 | Technical support |
-| 0 | Simulated support announcement |
-| 9 or # | Repeat current recording |
-| * | Previous menu |
+## Build from source
 
-Example: press `3`, `2`, `1` for payroll preparation instructions; `9` repeats
-them, and `*` returns one level. Support plays connecting/unavailable recordings;
-there is no real human transfer. HR instructions are informational: no payroll,
-account, complaint, message, or database operation is performed.
-Three invalid keys or two idle waits end the call. A digit interrupts playback.
-
-## Option B: build from source
-
-Install Git and the **.NET 10 SDK** manually. Then in PowerShell:
+Install Git and the .NET 10 SDK manually. Then:
 
 ```powershell
 git clone https://github.com/Prathmesh333/IVR.git
 cd IVR\sip-demo
 dotnet build -c Release
+dotnet run -c Release -- --self-test
 dotnet run -c Release -- --validate-menu
-dotnet run -c Release
 ```
 
-The first build needs internet access to restore the pinned SIPSorcery package.
-Audio and menu assets must be present in the checkout. No API credentials are
-required. The optional older browser demo is separate from the phone server.
+The initial build needs internet for NuGet packages. It does not call an AI
+provider. Create your pack, then:
 
-For source mode, allow the printed SIP/audio ports through Windows Firewall
-for the actual `dotnet.exe` used to run the app, limited to LocalSubnet. For example,
-in an **Administrator PowerShell**, from `sip-demo`:
+```powershell
+dotnet run -c Release -- --pack packs/custom/my-pack --check-audio
+dotnet run -c Release -- --pack packs/custom/my-pack
+```
+
+For source mode, allow the actual dotnet.exe through Windows Firewall, limited
+to the local subnet. Run in an **Administrator PowerShell**:
 
 ```powershell
 $dotnetPath = (Get-Command dotnet).Source
-New-NetFirewallRule -Name 'Saarthi-IVR-Source-LAN' -DisplayName 'Saarthi source LAN' -Direction Inbound -Action Allow -Program $dotnetPath -Protocol UDP -LocalPort 5060,10000,10001 -RemoteAddress LocalSubnet -Profile Any
+New-NetFirewallRule -Name 'Local-IVR-Source-LAN' -DisplayName 'Local IVR source' -Direction Inbound -Action Allow -Program $dotnetPath -Protocol UDP -LocalPort 5060,10000,10001 -RemoteAddress LocalSubnet -Profile Any
 ```
 
-Build a portable package yourself:
+If needed, select the Wi-Fi interface using `--ip YOUR_PC_IP`. Keep the RTP port
+even and its following port free for RTCP.
+
+Build a portable package:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Build-Package.ps1
 ```
 
-This creates a timestamped folder, ZIP, and SHA256 checksum under `dist/`.
-Share the ZIP, not just the EXE: recordings and editable config remain external.
-Package creation downloads the Windows runtime if it is not already cached.
+The timestamped ZIP and checksum appear under dist/. Only the neutral starter
+JSON/template is included. Custom packs and recordings are never copied into
+the EXE distribution. Share the ZIP and let each host add their own pack.
 
-## Test from another location using Playit
-
-The PC owner runs the server and Playit agent. Testers need only Linphone.
-Do not use the private Wi-Fi IP for a tester outside that network.
-
-1. Install Playit from its official site and connect your own agent/account.
-2. Create **two custom UDP tunnels**, one port each:
-   SIP to `127.0.0.1:15060`; RTP audio to `127.0.0.1:15062`.
-3. Copy `appsettings.json` to `appsettings.remote.json`. Set ListenAddress to
-   `127.0.0.1`, SipPort to `15060`, RtpPort to `15062`, and add a Remote object
-   using **your** public tunnel endpoints:
-
-```json
-"Remote": {
-  "PublicAddress": "YOUR_SIP_HOST.tun.ply.gg",
-  "PublicSipPort": 12345,
-  "PublicRtpAddress": "YOUR_AUDIO_HOST.tun.ply.gg",
-  "PublicRtpPort": 23456,
-  "CredentialsFile": "remote.secrets.json",
-  "AllowAnonymousCalls": true
-}
-```
-
-4. With `AllowAnonymousCalls: true`, no credential file is required. This is an
-   open demonstration endpoint: anyone knowing its address can call. It supports
-   one caller, has a duration limit, and provides no outbound calling.
-5. Start the packaged server with:
-
-```powershell
-.\Saarthi.Sip.exe --config appsettings.remote.json
-```
-
-   Source equivalent: `dotnet run -c Release -- --config appsettings.remote.json`.
-6. Keep both server and agent running. In Linphone use username `guest1`, your
-   **SIP** public hostname/port, UDP, and a placeholder password if required.
-   Dial `sip:800@YOUR_SIP_HOST:YOUR_SIP_PORT`. The audio endpoint is advertised
-   automatically; do not put it in the SIP account's server field.
-
-For this project's currently hosted session, the SIP endpoint is
-`edu-breakout.tun.ply.gg:55433`. That endpoint only works while its owner's PC
-and agent are running; it is not a permanent hosted service or a default for your PC.
-
-To enable authentication, set AllowAnonymousCalls to false and create the
-credential file with SIPUsername, SIPPassword (at least 12 characters), and
-SIPDomain (authentication realm). Configure Linphone with matching credentials.
-Do not commit account passwords or Playit keys. Remote authenticated Linphone
-interoperability remains under investigation; anonymous calls passed automated
-tunnel tests. Registration success alone does not prove a complete call works.
-
-## Troubleshooting and cleanup
+## Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
-| Server exits immediately | Read the console error; validate JSON and audio; extract the whole ZIP. |
-| Port already in use | Stop the other server using that port, or change SIP/RTP ports and matching firewall/tunnel settings. |
-| Linphone timeout/408 | Check exact proxy host/port and UDP; inspect server logs to see if REGISTER/INVITE arrived. |
-| Call connects but silent | PCMU/PCMA enabled, microphone permission, RTP ports/tunnel, media encryption off. |
-| Keypad does nothing | Select RFC 4733/RTP DTMF. |
-| Phone cannot reach LAN PC | Same network? VPN/guest Wi-Fi isolation? Correct IP? Firewall rule points to this EXE path? |
-| Only one tester works | One active call is supported; hang up before the next tester calls. |
-| Changed file has no effect | Restart after menu/config changes; run validation before testing. |
+| Missing recordings at startup | Import the IDs listed by --check-audio. |
+| Menu validates but calls will not start | --validate-menu checks structure; --check-audio requires files. |
+| Timeout/408 | Same Wi-Fi, printed PC address/port, UDP and firewall rule. |
+| Silent call | PCMU/PCMA, microphone access, encryption off, RTP ports allowed. |
+| Keys do nothing | RFC 4733/RTP events and matching menu choices. |
+| Wrong interface | Restart with --ip YOUR_WIFI_IP. |
+| Busy | End the current call before the next tester calls. |
+| Port in use | Stop the earlier server or change ports and firewall rules together. |
 
-Logs are local JSONL files under `logs/` beside the configuration. They contain
-call identifiers, addresses and keypad paths; share only relevant redacted lines.
-To remove the portable firewall rule, run as administrator:
+Logs under logs/ contain addresses and keypad paths; redact them before sharing.
+To remove portable firewall access, run as administrator:
 `Remove-NetFirewallRule -Name Saarthi-IVR-Portable-LAN`.
-For source mode use the rule name `Saarthi-IVR-Source-LAN` instead.
-
-Menu customization is covered in **CUSTOM-MENUS.md** (packaged beside this guide)
-or [the repository guide](CUSTOM-MENUS.md).
+For source mode use Local-IVR-Source-LAN instead.

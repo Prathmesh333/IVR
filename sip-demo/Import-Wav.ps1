@@ -1,12 +1,15 @@
 param(
     [Parameter(Mandatory=$true)][string]$InputWav,
     [Parameter(Mandatory=$true)][ValidatePattern('^[A-Za-z0-9_-]+$')][string]$PromptId,
-    [string]$AudioDirectory = 'audio-hr-mr',
+    [string]$PackDirectory = 'packs/starter',
     [switch]$Replace
 )
 $ErrorActionPreference = 'Stop'
 $inputPath = (Resolve-Path -LiteralPath $InputWav).Path
-$outputDirectory = Join-Path $PSScriptRoot $AudioDirectory
+$packPath = [IO.Path]::GetFullPath([IO.Path]::Combine($PSScriptRoot, $PackDirectory))
+$manifest = Get-Content -LiteralPath (Join-Path $packPath 'pack.json') -Raw | ConvertFrom-Json
+$outputDirectory = [IO.Path]::GetFullPath((Join-Path $packPath $manifest.AudioDirectory))
+if (![string]::Equals($outputDirectory, $packPath, [StringComparison]::OrdinalIgnoreCase) -and !$outputDirectory.StartsWith($packPath.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) { throw 'AudioDirectory must stay inside the selected pack.' }
 $outputPath = Join-Path $outputDirectory ($PromptId + '.raw')
 if ((Test-Path -LiteralPath $outputPath) -and !$Replace) { throw 'Prompt exists. Add -Replace to intentionally replace it.' }
 $reader = [IO.BinaryReader]::new([IO.File]::OpenRead($inputPath))
@@ -36,5 +39,5 @@ try {
     if ($null -eq $pcm -or $pcm.Length -lt 320 -or $pcm.Length % 2) { throw 'Missing or invalid PCM audio.' }
     New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
     [IO.File]::WriteAllBytes($outputPath, $pcm)
-    Write-Output "Imported $PromptId ($($pcm.Length / 16000) seconds). Run Validate-Menu.cmd before restarting."
+    Write-Output "Imported $PromptId ($($pcm.Length / 16000) seconds). Run --check-audio for this pack before starting."
 } finally { $reader.Dispose() }

@@ -1,2 +1,0 @@
-﻿{"bytes":489680,"ok":true,"path":"D:\\Job\\IVR- Phone Call System Demo\\sip-demo\\recordings-en\\timeout.wav","model":"gemini-3.8-flash-tts","voice":"Kore","time":"2026-12-24T10:01:02.8607124+05:30","prompt":"timeout"}
-{"status":null,"message":"Rate limit exceeded for model gemini-3.8-flash-tts (limit: 10 requests per day on Free Tier). Please retry in 3h28m48s or upgrade your tier at https://aistudio.google.com/rate-limit.","code":"too_many_requests","ok":false,"httpStatus":429,"time":"2026-12-24T10:01:11.9774104+05:30","prompt":"goodbye"}

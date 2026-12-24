@@ -1,0 +1,5 @@
+{
+  "Name": "My local IVR",
+  "MenuFile": "menu.json",
+  "AudioDirectory": "audio"
+}

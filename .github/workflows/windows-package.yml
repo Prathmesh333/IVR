@@ -21,7 +21,7 @@ jobs:
       - name: Test menu engine
         shell: pwsh
         run: dotnet run --project sip-demo -c Release -- --self-test
-      - name: Validate menu and recordings
+      - name: Validate starter menu
         shell: pwsh
         run: dotnet run --project sip-demo -c Release -- --validate-menu
       - name: Build portable ZIP
@@ -48,4 +48,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $assets = @(Get-ChildItem dist -File | Where-Object { $_.Name -match "\.(zip|sha256)$" } | ForEach-Object { $_.FullName })
-          gh release create $env:GITHUB_REF_NAME @assets --repo $env:GITHUB_REPOSITORY --title "Saarthi IVR $env:GITHUB_REF_NAME" --notes "Portable Windows x64 demo. Extract the complete ZIP, read README.md, and run Start-Server.cmd. Includes Marathi HR recordings, editable menu JSON, and WAV import/validation tools. No .NET installation or AI service required."
+          gh release create $env:GITHUB_REF_NAME @assets --repo $env:GITHUB_REPOSITORY --title "Saarthi IVR $env:GITHUB_REF_NAME" --notes "Portable Windows x64 demo. Extract the complete ZIP, read README.md, and run Start-Server.cmd. Same-network modular demo with an empty starter pack and WAV import tools. No recordings or custom audio packs included. Add your own audio before starting calls. No .NET installation or AI service required."

@@ -1,64 +1,78 @@
-# Saarthi IVR — local keypad phone demo
+# Local IVR demo
 
-Run a Marathi Payroll & HR helpdesk on a Windows PC and call it with Linphone.
-It uses recorded audio, SIP/RTP, and fixed keypad rules. No AI agent, speech
-model, API key, cloud voice service, or subscription is required at runtime.
+A modular keypad-controlled SIP demo for a PC and phones on the **same Wi-Fi
+or local network**. Users supply their own menu tree and recorded audio.
+No AI service, model, API key, hosted calling service or public tunnel is needed.
+The app binds to a local IPv4 address and accepts SIP from that subnet.
+One caller at a time is supported.
 
 ## Start here
 
-- [Manual installation and phone setup](docs/MANUAL-GUIDE.md): portable Windows
-  app, source installation, LAN, remote Playit testing, and troubleshooting.
-- [Add recordings and menu options](docs/CUSTOM-MENUS.md): edit the menu JSON,
-  import WAV recordings, validate and restart.
-- [Windows downloads](https://github.com/Prathmesh333/IVR/releases): release ZIPs
-  when published. Extract the whole ZIP and double-click Start-Server.cmd.
-- [Build workflow](https://github.com/Prathmesh333/IVR/actions/workflows/windows-package.yml):
-  maintainers can run a portable build; completed runs provide a ZIP artifact.
+- [Manual installation and Linphone setup](docs/MANUAL-GUIDE.md)
+- [Create your own audio/menu pack](docs/CUSTOM-MENUS.md)
+- [Windows portable downloads](https://github.com/Prathmesh333/IVR/releases)
+- [Build a portable ZIP](sip-demo/Build-Package.ps1)
 
-For source users, install the .NET 10 SDK and Git, then:
+The Windows package includes an EXE, configuration, an **empty starter pack**,
+a WAV importer and validation tools. It contains **no recordings or custom
+voice packs**. Add your own recordings before starting calls. No .NET installation
+is needed for the portable package.
+
+## How it works
+
+```mermaid
+flowchart LR
+    Phone[Linphone on same Wi-Fi] -->|SIP and keypad events| PC[Local IVR server]
+    Pack[Your selected menu and audio pack] --> PC
+    PC -->|Recorded audio over RTP| Phone
+```
+
+A pack contains pack.json, menu.json and an audio folder. Select one without
+changing server code:
+
+```powershell
+.\Saarthi.Sip.exe --pack packs/custom/my-pack
+```
+
+The server prints a local address such as `sip:800@192.168.1.20:5060`.
+Use the address printed on your own PC.
+
+## Source installation
+
+Install Git and the .NET 10 SDK manually:
 
 ```powershell
 git clone https://github.com/Prathmesh333/IVR.git
 cd IVR\sip-demo
 dotnet run -c Release -- --validate-menu
-dotnet run -c Release
 ```
 
-The console prints your local SIP address. A phone on the same Wi-Fi uses
-Linphone with UDP, PCMU/PCMA audio and RFC 4733 keypad events. Follow the manual
-guide for firewall access. For remote testers the PC owner must run two UDP
-Playit tunnels, one for SIP and one for RTP. No public tunnel is needed for LAN.
+Copy packs/starter to packs/custom/my-pack, edit the menu and import your
+recordings using the pack guide. Then:
 
-## Current features
+```powershell
+dotnet run -c Release -- --pack packs/custom/my-pack --check-audio
+dotnet run -c Release -- --pack packs/custom/my-pack
+```
 
-- Six HR service branches with nested salary/payroll and report menus.
-- Supplied Marathi recordings; keypad interrupts playback.
-- 9 or # repeats, * goes back, 0 plays simulated support announcements.
-- Editable menu JSON and WAV importer; menu and audio validation.
-- One active call per server; configurable timeouts; local call-path logs.
-- Windows x64 portable packaging with runtime included.
+## Capabilities
 
-This is an informational demo. It does not execute payroll/banking operations,
-transfer to real agents, dial mobile numbers, or provide speech recognition.
-Remote anonymous mode is open to anyone with its public endpoint while running.
-Authenticated remote Linphone interoperability is still being investigated.
+- Nested menu choices and configurable repeat, back, home and end keys.
+- Recordings in any language chosen by the pack author.
+- WAV importer and structural/audio validation.
+- Local-subnet SIP, RTP audio and RFC 4733 keypad input.
+- Configurable call duration and idle limits; local call-path logs.
+- Windows x64 portable builds and a local-subnet firewall helper.
 
-## Project files
+There is no built-in speech generation, speech recognition, public hosting,
+real support transfer, outbound telephone dialing or business integration.
+The empty starter validates its structure but needs recordings before calls
+can play. The server does not substitute another voice.
 
 | Path | Purpose |
 | --- | --- |
-| sip-demo/ | C# phone server, configuration, recordings and menu engine |
-| sip-demo/menus.hr-mr.json | Active HR keypad tree |
-| sip-demo/audio-hr-mr/ | Supplied recordings converted to raw PCM for SIP |
-| sip-demo/Build-Package.ps1 | Reproducible Windows portable ZIP build |
-| docs/ | Manual installation, menu editing and original design proposal |
-| web/ | Earlier bank browser demos, retained separately |
-
-The uploaded HR pack identifies its language as Marathi and its voice as
-mr-IN-AarohiNeural. Existing recordings are bundled; no generation runs during
-installation or calls. Account secrets, machine-specific remote settings,
-Playit keys, logs and generated build packages are excluded from Git.
-
-The earlier bank concept and optional model experiments remain documented in
-[the original proposal](docs/DESIGN-PROPOSAL.md), [browser demo guide](DEMO-GUIDE.md),
-and [LiveKit test plan](LIVEKIT-TEST-PLAN.md).
+| sip-demo/packs/starter/ | Neutral template with an empty audio folder |
+| sip-demo/packs/custom/ | User-created packs; ignored by Git |
+| sip-demo/appsettings.json | Local server settings and default pack selection |
+| sip-demo/Import-Wav.ps1 | Import a user's WAV into a selected pack |
+| docs/ | Manual setup and customization guides |

@@ -1,0 +1,30 @@
+{
+  "Start": "main",
+  "Navigation": {
+    "#": "repeat",
+    "*": "back",
+    "0": "home",
+    "9": "end"
+  },
+  "Common": {
+    "Invalid": "invalid",
+    "Timeout": "timeout",
+    "Goodbye": "goodbye"
+  },
+  "Nodes": {
+    "main": {
+      "Label": "Main menu",
+      "Prompt": "main",
+      "Parent": "main",
+      "Choices": {
+        "1": "option_one"
+      }
+    },
+    "option_one": {
+      "Label": "Option one",
+      "Prompt": "option_one",
+      "Parent": "main",
+      "Choices": {}
+    }
+  }
+}

@@ -1,7 +1,7 @@
 .tools/
 bin/
 obj/
-audio/
+/audio/
 logs/
 recordings/*.dat
 *.local.json

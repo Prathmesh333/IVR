@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Sockets;
-using System.Text.Json;
 using Saarthi;
 using SIPSorcery.Media;
 using SIPSorcery.Net;
@@ -15,15 +14,14 @@ public static class Probe
     {
         string Option(string name, string fallback) { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : fallback; }
         var target = Option("--target", "sip:800@127.0.0.1:5060");
-        var digits = Option("--digits", "2#*4111");
-        var credentialsPath = Option("--credentials", "");
-        var account = string.IsNullOrEmpty(credentialsPath) ? null : JsonSerializer.Deserialize<RemoteSipAccount>(File.ReadAllText(credentialsPath));
+        var digits = Option("--digits", "1#*0");
         var source = new AudioExtrasSource(new AudioEncoder(), new AudioSourceOptions { AudioSource = AudioSourcesEnum.None });
         source.RestrictFormats(f => f.Codec is AudioCodecsEnum.PCMU or AudioCodecsEnum.PCMA);
         // Binding to Any advertises 0.0.0.0 in SDP, which is not a reachable
         // RTP destination. Select the interface used to reach the target.
         var targetUri = new Uri("sip://" + target["sip:".Length..]);
         var targetAddress = Dns.GetHostAddresses(targetUri.Host).First(a => a.AddressFamily == AddressFamily.InterNetwork);
+        if (!LanNetwork.IsLocal(targetAddress)) throw new InvalidOperationException("Probe target must be on the local network.");
         using var routeSocket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
         routeSocket.Connect(targetAddress, targetUri.Port > 0 ? targetUri.Port : 5060);
         var localAddress = ((IPEndPoint)routeSocket.LocalEndPoint!).Address;
@@ -47,17 +45,11 @@ public static class Probe
         ua.OnCallHungup += _ => hungup = true;
         try
         {
-            bool answered = await ua.Call(target, account?.SIPUsername, account?.SIPPassword, media).WaitAsync(TimeSpan.FromSeconds(15));
-            if (args.Contains("--expect-auth-rejection"))
-            {
-                if (answered) throw new Exception("Unauthenticated probe was unexpectedly answered.");
-                Console.WriteLine("PASS: unauthenticated call was rejected.");
-                return;
-            }
+            bool answered = await ua.Call(target, null, null, media).WaitAsync(TimeSpan.FromSeconds(15));
             if (!answered) throw new Exception("SIP call was not answered.");
             if (args.Contains("--signaling-only"))
             {
-                Console.WriteLine("PASS: SIP authentication and call answer completed. Media was not tested.");
+                Console.WriteLine("PASS: SIP call answer completed. Media was not tested.");
                 return;
             }
             Console.WriteLine($"Probe media target: {media.AudioDestinationEndPoint}; codecs: {string.Join(',', media.AudioLocalTrack.Capabilities)}");
