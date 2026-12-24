@@ -3,4 +3,10 @@ __pycache__/
 audio-originals/
 sip-demo/.tools/
 sip-demo/remote.secrets.json
+sip-demo/remote-tester2.secrets.json
 sip-demo/appsettings.remote.json
+
+dist/
+ivr_audio_pack/
+ivr_audio_pack.zip
+sip-demo/appsettings.*bank-backup.json

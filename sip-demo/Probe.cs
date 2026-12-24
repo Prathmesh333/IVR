@@ -55,6 +55,11 @@ public static class Probe
                 return;
             }
             if (!answered) throw new Exception("SIP call was not answered.");
+            if (args.Contains("--signaling-only"))
+            {
+                Console.WriteLine("PASS: SIP authentication and call answer completed. Media was not tested.");
+                return;
+            }
             Console.WriteLine($"Probe media target: {media.AudioDestinationEndPoint}; codecs: {string.Join(',', media.AudioLocalTrack.Capabilities)}");
             await Task.Delay(2000);
             foreach (char digit in digits)

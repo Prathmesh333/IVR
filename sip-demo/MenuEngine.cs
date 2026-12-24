@@ -3,7 +3,8 @@ using System.Text.Json;
 namespace Saarthi;
 
 public sealed record BankMenu(string Id, string Name, string En, List<List<string>> Items);
-public sealed record MenuData(List<BankMenu> Menus, Dictionary<string, string> Captions);
+public sealed record TreeNode(string Parent, Dictionary<string, string> Choices, bool Leaf = false);
+public sealed record MenuData(List<BankMenu> Menus, Dictionary<string, string> Captions, Dictionary<string, TreeNode>? Tree = null);
 
 /// <summary>Pure keypad rules. No LLM, audio device, or bank API is involved.</summary>
 public sealed class MenuEngine(MenuData data, Func<string, bool>? hasPrompt = null)
@@ -35,6 +36,7 @@ public sealed class MenuEngine(MenuData data, Func<string, bool>? hasPrompt = nu
     {
         if (Finished) return Prompt;
         IdleCount = 0;
+        if (data.Tree != null) return TreeKey(key);
         if (key == '#') return Prompt;
         if (key == '0') return Set("main", "main", "Main menu");
         if (key == '*') return Node is "result" or "confirm-card" or "confirm-payment" or "retry"
@@ -105,6 +107,29 @@ public sealed class MenuEngine(MenuData data, Func<string, bool>? hasPrompt = nu
         InvalidCount++;
         if (InvalidCount >= 3) return End("Three invalid keys");
         // Error prompts do not replace the selected menu or its replay target.
+        return "invalid";
+    }
+
+    private readonly Stack<string> supportReturn = new();
+
+    private string TreeKey(char key)
+    {
+        var tree = data.Tree!;
+        string Select(string target)
+        {
+            InvalidCount = 0;
+            return Set(target, target, data.Captions.GetValueOrDefault(target, target));
+        }
+        if (key is '9' or '#') return Prompt;
+        if (key == '*') return Select(Node == "support" && supportReturn.Count > 0
+            ? supportReturn.Pop() : tree[Node].Parent);
+        if (key == '0')
+        {
+            if (Node != "support") supportReturn.Push(Node);
+            return Select("support");
+        }
+        if (tree[Node].Choices.TryGetValue(key.ToString(), out var next)) return Select(next);
+        if (++InvalidCount >= 3) return End("Three invalid keys");
         return "invalid";
     }
 

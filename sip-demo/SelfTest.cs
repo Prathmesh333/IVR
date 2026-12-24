@@ -70,6 +70,43 @@ public static class SelfTest
         var fullPreview = new MenuEngine(data, _ => true);
         foreach (char digit in "4111") fullPreview.Key(digit);
         Check(fullPreview.Payment == "approved", "Completed voice pack enables payment workflow");
+        var hrPath = Path.Combine(root, "menus.hr-mr.json");
+        if (File.Exists(hrPath))
+        {
+            var hr = MenuEngine.Load(hrPath);
+            MenuValidation.Check(hr);
+            Check(true, "Valid HR tree passes structural validation");
+            void InvalidTree(Action<Dictionary<string, TreeNode>> mutate, string label)
+            {
+                var nodes = hr.Tree!.ToDictionary(x => x.Key, x => x.Value with { Choices = new Dictionary<string, string>(x.Value.Choices) });
+                mutate(nodes);
+                bool rejected = false;
+                try { MenuValidation.Check(hr with { Tree = nodes }); } catch (InvalidDataException) { rejected = true; }
+                Check(rejected, label);
+            }
+            InvalidTree(t => t["main"].Choices["9"] = "support", "Reserved navigation key rejected");
+            InvalidTree(t => t["main"].Choices["7"] = "missing", "Missing target rejected");
+            InvalidTree(t => t["menu_1_attendance_leave"] = t["menu_1_attendance_leave"] with { Parent = "menu_1_attendance_leave" }, "Parent cycle rejected");
+            InvalidTree(t => t["../outside"] = new TreeNode("main", new()), "Unsafe prompt path rejected");
+            InvalidTree(t => t["orphan"] = new TreeNode("main", new()), "Unreachable prompt rejected");
+            void Walk(string node, string route)
+            {
+                var e = new MenuEngine(hr);
+                foreach (var digit in route) e.Key(digit);
+                Check(e.Node == node, "HR route " + route);
+                Check(e.Key('9') == node && e.Key('#') == node, "HR replay " + route);
+                Check(e.Key('0') == "support", "HR simulated support");
+                Check(e.Key('*') == node, "HR return from support");
+                Check(e.Key('*') == hr.Tree![node].Parent, "HR parent " + route);
+                var invalid = new MenuEngine(hr);
+                foreach (var digit in route) invalid.Key(digit);
+                Check(invalid.Key('8') == "invalid" && invalid.Prompt == node, "HR invalid preserves node");
+                foreach (var edge in hr.Tree![node].Choices) Walk(edge.Value, route + edge.Key);
+            }
+            Walk("main", "");
+            var idle = new MenuEngine(hr);
+            Check(idle.Timeout() == "timeout" && idle.Timeout() == "goodbye" && idle.Finished, "HR idle termination");
+        }
         Console.WriteLine($"PASS: {checks} menu/state assertions.");
     }
 }
