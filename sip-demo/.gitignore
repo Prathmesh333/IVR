@@ -1,0 +1,7 @@
+.tools/
+bin/
+obj/
+audio/
+logs/
+recordings/*.dat
+*.local.json

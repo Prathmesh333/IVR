@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+audio-originals/
+sip-demo/.tools/
+sip-demo/remote.secrets.json
+sip-demo/appsettings.remote.json

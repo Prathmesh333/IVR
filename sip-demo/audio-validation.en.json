@@ -1,0 +1,136 @@
+{
+  "complete": false,
+  "missing": [
+    "goodbye",
+    "confirm-card",
+    "confirm-payment",
+    "card-blocked",
+    "cancelled",
+    "payment-verified",
+    "payment-blocked",
+    "payment-approved",
+    "accounts-1",
+    "accounts-2",
+    "accounts-3",
+    "balance-1",
+    "balance-2",
+    "balance-3",
+    "cards-2",
+    "cards-3",
+    "payments-2",
+    "payments-3",
+    "loans-1",
+    "loans-2",
+    "loans-3",
+    "deposits-1",
+    "deposits-2",
+    "deposits-3",
+    "digital-1",
+    "digital-2",
+    "digital-3",
+    "complaints-1",
+    "complaints-2",
+    "complaints-3",
+    "branches-1",
+    "branches-2",
+    "branches-3"
+  ],
+  "provider": "Gemini",
+  "model": "gemini-3.8-flash-tts",
+  "voice": "Kore",
+  "language": "English",
+  "format": "8000 Hz mono signed PCM16 little endian",
+  "prompts": [
+    {
+      "id": "main",
+      "seconds": 37.36,
+      "words": 73,
+      "rms": 0.09955,
+      "peak": 0.62881
+    },
+    {
+      "id": "accounts",
+      "seconds": 18.4,
+      "words": 40,
+      "rms": 0.10089,
+      "peak": 0.59976
+    },
+    {
+      "id": "balance",
+      "seconds": 16.68,
+      "words": 37,
+      "rms": 0.09727,
+      "peak": 0.67676
+    },
+    {
+      "id": "cards",
+      "seconds": 18.79,
+      "words": 39,
+      "rms": 0.09226,
+      "peak": 0.58575
+    },
+    {
+      "id": "payments",
+      "seconds": 18.97,
+      "words": 42,
+      "rms": 0.09859,
+      "peak": 0.59836
+    },
+    {
+      "id": "loans",
+      "seconds": 17.76,
+      "words": 38,
+      "rms": 0.09547,
+      "peak": 0.5849
+    },
+    {
+      "id": "deposits",
+      "seconds": 18.34,
+      "words": 38,
+      "rms": 0.10507,
+      "peak": 0.69635
+    },
+    {
+      "id": "digital",
+      "seconds": 16.98,
+      "words": 38,
+      "rms": 0.10096,
+      "peak": 0.69904
+    },
+    {
+      "id": "complaints",
+      "seconds": 20.21,
+      "words": 41,
+      "rms": 0.09423,
+      "peak": 0.60672
+    },
+    {
+      "id": "branches",
+      "seconds": 19.36,
+      "words": 39,
+      "rms": 0.10227,
+      "peak": 0.67804
+    },
+    {
+      "id": "navigation",
+      "seconds": 9.24,
+      "words": 22,
+      "rms": 0.09409,
+      "peak": 0.71167
+    },
+    {
+      "id": "invalid",
+      "seconds": 12.51,
+      "words": 32,
+      "rms": 0.10211,
+      "peak": 0.63373
+    },
+    {
+      "id": "timeout",
+      "seconds": 10.19,
+      "words": 27,
+      "rms": 0.09443,
+      "peak": 0.54663
+    }
+  ]
+}

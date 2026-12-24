@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {IVR,menus} from '../web/ivr.mjs';
+test('all nine branches expose three reachable actions',()=>{for(let m=1;m<=9;m++)for(let k=1;k<=3;k++){const s=new IVR();s.start();assert.equal(s.key(String(m)),menus[m-1].id);s.key(String(k));assert.ok(['result','confirm'].includes(s.node));}});
+test('verification does not charge; retry succeeds once',()=>{const s=new IVR();s.start();s.key('4');s.key('1');s.key('1');assert.equal(s.payment,'verified');assert.equal(s.retry(),true);assert.equal(s.payment,'approved');assert.equal(s.retry(),false);s.key('0');s.key('4');s.key('1');assert.equal(s.node,'result');assert.equal(s.payment,'approved');});
+test('negative response blocks payment and cannot be overwritten',()=>{const s=new IVR();s.start();s.key('4');s.key('1');s.key('2');assert.equal(s.payment,'blocked');assert.equal(s.retry(),false);s.key('1');assert.equal(s.payment,'blocked');s.key('0');s.key('4');s.key('1');assert.equal(s.node,'result');assert.equal(s.payment,'blocked');});
+test('card block requires confirmation and cancellation preserves active card',()=>{const s=new IVR();s.start();s.key('3');s.key('1');s.key('2');assert.equal(s.cardBlocked,false);s.key('*');s.key('1');s.key('1');assert.equal(s.cardBlocked,true);});
+test('replay and back do not create duplicate requests',()=>{const s=new IVR();s.start();s.key('1');s.key('3');assert.equal(s.requests.length,1);assert.equal(s.key('#'),'request');assert.equal(s.requests.length,1);s.key('*');assert.equal(s.node,'menu');s.key('0');assert.equal(s.node,'main');});
+test('silence ends call and never approves; ended calls ignore keys',()=>{const s=new IVR();s.start();assert.equal(s.timeout(),'timeout');assert.equal(s.timeout(),'goodbye');assert.equal(s.active,false);assert.equal(s.payment,'held');assert.equal(s.key('1'),null);});
+test('three invalid inputs end call; valid menu selection resets invalid attempts',()=>{const s=new IVR();s.start();s.key('*');s.key('1');s.key('9');s.key('9');assert.equal(s.active,true);assert.equal(s.key('9'),'goodbye');assert.equal(s.active,false);});
+test('new call resets sample data and request numbers',()=>{const s=new IVR();s.start();s.key('1');s.key('3');s.end();s.start();assert.equal(s.requests.length,0);assert.equal(s.payment,'held');assert.equal(s.cardBlocked,false);});
