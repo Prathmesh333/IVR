@@ -1,0 +1,356 @@
+{
+  "Menus": [],
+  "Captions": {
+    "main": "Level 1 - Main Menu",
+    "menu_1_attendance_leave": "Level 2 - Menu 1: Attendance & Leave",
+    "menu_2_overtime": "Level 2 - Menu 2: Overtime",
+    "menu_3_salary_payroll": "Level 2 - Menu 3: Salary & Payroll",
+    "menu_4_reports": "Level 2 - Menu 4: Reports",
+    "menu_5_employee_details": "Level 2 - Menu 5: Employee Details",
+    "menu_6_technical_support": "Level 2 - Menu 6: Technical Support",
+    "menu_3_1_salary_slip": "Level 3 - Menu 3.1: Salary Slip",
+    "menu_3_2_payroll_generation": "Level 3 - Menu 3.2: Payroll Generation",
+    "menu_4_1_spillover_report": "Level 3 - Menu 4.1: Spillover Report",
+    "leaf_1_1_mark_attendance": "Leaf 1.1 - Mark Attendance",
+    "leaf_1_2_correct_attendance": "Leaf 1.2 - Correct Attendance",
+    "leaf_1_3_missed_punch": "Leaf 1.3 - Missed Punch",
+    "leaf_1_4_apply_leave": "Leaf 1.4 - Apply Leave",
+    "leaf_1_5_leave_balance": "Leaf 1.5 - Leave Balance",
+    "leaf_2_1_enter_overtime": "Leaf 2.1 - Enter Overtime",
+    "leaf_2_2_update_overtime": "Leaf 2.2 - Update Overtime",
+    "leaf_2_3_approve_overtime": "Leaf 2.3 - Approve Overtime",
+    "leaf_2_4_overtime_status": "Leaf 2.4 - Overtime Status",
+    "leaf_3_1_1_download_slip": "Leaf 3.1.1 - Download Salary Slip",
+    "leaf_3_1_2_last_month_slip": "Leaf 3.1.2 - Last Month Salary Slip",
+    "leaf_3_1_3_slip_error": "Leaf 3.1.3 - Salary Slip Error",
+    "leaf_3_2_1_pre_payroll": "Leaf 3.2.1 - Pre-Payroll Steps",
+    "leaf_3_2_2_generate_payroll": "Leaf 3.2.2 - Generate Payroll",
+    "leaf_3_2_3_regenerate_payroll": "Leaf 3.2.3 - Regenerate Payroll",
+    "leaf_3_2_4_payroll_errors": "Leaf 3.2.4 - Payroll Generation Errors",
+    "leaf_3_3_salary_deductions": "Leaf 3.3 - Salary Deductions",
+    "leaf_3_4_salary_status": "Leaf 3.4 - Salary Status",
+    "leaf_3_5_arrears": "Leaf 3.5 - Arrears",
+    "leaf_4_1_1_prepare_spillover": "Leaf 4.1.1 - Prepare Spillover Report",
+    "leaf_4_1_2_download_spillover": "Leaf 4.1.2 - Download Spillover Report",
+    "leaf_4_1_3_spillover_errors": "Leaf 4.1.3 - Spillover Report Errors",
+    "leaf_4_2_attendance_report": "Leaf 4.2 - Attendance Report",
+    "leaf_4_3_overtime_report": "Leaf 4.3 - Overtime Report",
+    "leaf_4_4_payroll_report": "Leaf 4.4 - Payroll Report",
+    "leaf_4_5_bank_transfer_report": "Leaf 4.5 - Bank Transfer Report",
+    "leaf_4_6_pf_esic_report": "Leaf 4.6 - PF & ESIC Report",
+    "leaf_5_1_basic_salary_update": "Leaf 5.1 - Basic Salary Update",
+    "leaf_5_2_bank_details_update": "Leaf 5.2 - Bank Details Update",
+    "leaf_5_3_personal_details_update": "Leaf 5.3 - Personal Details Update",
+    "leaf_5_4_new_employee_registration": "Leaf 5.4 - New Employee Registration",
+    "leaf_5_5_exit_process": "Leaf 5.5 - Exit Process",
+    "leaf_6_1_login_issues": "Leaf 6.1 - Login Issues",
+    "leaf_6_2_password_reset": "Leaf 6.2 - Password Reset",
+    "leaf_6_3_software_errors": "Leaf 6.3 - Software Errors",
+    "leaf_6_4_register_complaint": "Leaf 6.4 - Register Complaint",
+    "leaf_6_5_complaint_status": "Leaf 6.5 - Complaint Status",
+    "invalid_input": "Common - Invalid Input",
+    "no_input": "Common - No Input",
+    "connecting_to_support": "Common - Connecting to Support",
+    "executive_unavailable": "Common - Executive Unavailable",
+    "ending_call": "Common - Ending Call",
+    "post_instruction_nav": "Common - Post-Instruction Navigation"
+  },
+  "Tree": {
+    "main": {
+      "Parent": "main",
+      "Choices": {
+        "1": "menu_1_attendance_leave",
+        "2": "menu_2_overtime",
+        "3": "menu_3_salary_payroll",
+        "4": "menu_4_reports",
+        "5": "menu_5_employee_details",
+        "6": "menu_6_technical_support"
+      },
+      "Leaf": false
+    },
+    "menu_1_attendance_leave": {
+      "Parent": "main",
+      "Choices": {
+        "1": "leaf_1_1_mark_attendance",
+        "2": "leaf_1_2_correct_attendance",
+        "3": "leaf_1_3_missed_punch",
+        "4": "leaf_1_4_apply_leave",
+        "5": "leaf_1_5_leave_balance"
+      },
+      "Leaf": false
+    },
+    "menu_2_overtime": {
+      "Parent": "main",
+      "Choices": {
+        "1": "leaf_2_1_enter_overtime",
+        "2": "leaf_2_2_update_overtime",
+        "3": "leaf_2_3_approve_overtime",
+        "4": "leaf_2_4_overtime_status"
+      },
+      "Leaf": false
+    },
+    "menu_3_salary_payroll": {
+      "Parent": "main",
+      "Choices": {
+        "1": "menu_3_1_salary_slip",
+        "2": "menu_3_2_payroll_generation",
+        "3": "leaf_3_3_salary_deductions",
+        "4": "leaf_3_4_salary_status",
+        "5": "leaf_3_5_arrears"
+      },
+      "Leaf": false
+    },
+    "menu_4_reports": {
+      "Parent": "main",
+      "Choices": {
+        "1": "menu_4_1_spillover_report",
+        "2": "leaf_4_2_attendance_report",
+        "3": "leaf_4_3_overtime_report",
+        "4": "leaf_4_4_payroll_report",
+        "5": "leaf_4_5_bank_transfer_report",
+        "6": "leaf_4_6_pf_esic_report"
+      },
+      "Leaf": false
+    },
+    "menu_5_employee_details": {
+      "Parent": "main",
+      "Choices": {
+        "1": "leaf_5_1_basic_salary_update",
+        "2": "leaf_5_2_bank_details_update",
+        "3": "leaf_5_3_personal_details_update",
+        "4": "leaf_5_4_new_employee_registration",
+        "5": "leaf_5_5_exit_process"
+      },
+      "Leaf": false
+    },
+    "menu_6_technical_support": {
+      "Parent": "main",
+      "Choices": {
+        "1": "leaf_6_1_login_issues",
+        "2": "leaf_6_2_password_reset",
+        "3": "leaf_6_3_software_errors",
+        "4": "leaf_6_4_register_complaint",
+        "5": "leaf_6_5_complaint_status"
+      },
+      "Leaf": false
+    },
+    "menu_3_1_salary_slip": {
+      "Parent": "menu_3_salary_payroll",
+      "Choices": {
+        "1": "leaf_3_1_1_download_slip",
+        "2": "leaf_3_1_2_last_month_slip",
+        "3": "leaf_3_1_3_slip_error"
+      },
+      "Leaf": false
+    },
+    "menu_3_2_payroll_generation": {
+      "Parent": "menu_3_salary_payroll",
+      "Choices": {
+        "1": "leaf_3_2_1_pre_payroll",
+        "2": "leaf_3_2_2_generate_payroll",
+        "3": "leaf_3_2_3_regenerate_payroll",
+        "4": "leaf_3_2_4_payroll_errors"
+      },
+      "Leaf": false
+    },
+    "menu_4_1_spillover_report": {
+      "Parent": "menu_4_reports",
+      "Choices": {
+        "1": "leaf_4_1_1_prepare_spillover",
+        "2": "leaf_4_1_2_download_spillover",
+        "3": "leaf_4_1_3_spillover_errors"
+      },
+      "Leaf": false
+    },
+    "leaf_1_1_mark_attendance": {
+      "Parent": "menu_1_attendance_leave",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_1_2_correct_attendance": {
+      "Parent": "menu_1_attendance_leave",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_1_3_missed_punch": {
+      "Parent": "menu_1_attendance_leave",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_1_4_apply_leave": {
+      "Parent": "menu_1_attendance_leave",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_1_5_leave_balance": {
+      "Parent": "menu_1_attendance_leave",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_2_1_enter_overtime": {
+      "Parent": "menu_2_overtime",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_2_2_update_overtime": {
+      "Parent": "menu_2_overtime",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_2_3_approve_overtime": {
+      "Parent": "menu_2_overtime",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_2_4_overtime_status": {
+      "Parent": "menu_2_overtime",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_3_1_1_download_slip": {
+      "Parent": "menu_3_1_salary_slip",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_3_1_2_last_month_slip": {
+      "Parent": "menu_3_1_salary_slip",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_3_1_3_slip_error": {
+      "Parent": "menu_3_1_salary_slip",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_3_2_1_pre_payroll": {
+      "Parent": "menu_3_2_payroll_generation",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_3_2_2_generate_payroll": {
+      "Parent": "menu_3_2_payroll_generation",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_3_2_3_regenerate_payroll": {
+      "Parent": "menu_3_2_payroll_generation",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_3_2_4_payroll_errors": {
+      "Parent": "menu_3_2_payroll_generation",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_3_3_salary_deductions": {
+      "Parent": "menu_3_salary_payroll",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_3_4_salary_status": {
+      "Parent": "menu_3_salary_payroll",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_3_5_arrears": {
+      "Parent": "menu_3_salary_payroll",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_4_1_1_prepare_spillover": {
+      "Parent": "menu_4_1_spillover_report",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_4_1_2_download_spillover": {
+      "Parent": "menu_4_1_spillover_report",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_4_1_3_spillover_errors": {
+      "Parent": "menu_4_1_spillover_report",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_4_2_attendance_report": {
+      "Parent": "menu_4_reports",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_4_3_overtime_report": {
+      "Parent": "menu_4_reports",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_4_4_payroll_report": {
+      "Parent": "menu_4_reports",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_4_5_bank_transfer_report": {
+      "Parent": "menu_4_reports",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_4_6_pf_esic_report": {
+      "Parent": "menu_4_reports",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_5_1_basic_salary_update": {
+      "Parent": "menu_5_employee_details",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_5_2_bank_details_update": {
+      "Parent": "menu_5_employee_details",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_5_3_personal_details_update": {
+      "Parent": "menu_5_employee_details",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_5_4_new_employee_registration": {
+      "Parent": "menu_5_employee_details",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_5_5_exit_process": {
+      "Parent": "menu_5_employee_details",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_6_1_login_issues": {
+      "Parent": "menu_6_technical_support",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_6_2_password_reset": {
+      "Parent": "menu_6_technical_support",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_6_3_software_errors": {
+      "Parent": "menu_6_technical_support",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_6_4_register_complaint": {
+      "Parent": "menu_6_technical_support",
+      "Choices": {},
+      "Leaf": true
+    },
+    "leaf_6_5_complaint_status": {
+      "Parent": "menu_6_technical_support",
+      "Choices": {},
+      "Leaf": true
+    },
+    "support": {
+      "Parent": "main",
+      "Choices": {},
+      "Leaf": true
+    }
+  }
+}

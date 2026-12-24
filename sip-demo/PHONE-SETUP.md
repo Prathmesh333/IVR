@@ -153,6 +153,14 @@ Then test from another console:
 
 The diagnostic sends zero-valued PCM to verify signaling, RTP transport, and keypad routing. It does not prove Hindi playback or phone-to-PC connectivity. Normal mode never silently substitutes diagnostic audio for a missing recording.
 
+## Remote demonstration (phone outside the LAN)
+
+For a tester on mobile data or another network, see [REMOTE-DEMO.md](REMOTE-DEMO.md):
+the same server runs in authenticated loopback mode behind a Playit UDP
+tunnel (`sip:800@edu-breakout.tun.ply.gg:55433`, tester account). Signalling
+and authentication through the tunnel are verified; the RTP tunnel still
+needs to be created in the Playit dashboard (local `127.0.0.1:15062`).
+
 ## Dependency information
 
 SIPSorcery has no paid activation requirement, but its current license contains additional geographic/use restrictions. See [the dependency's license](https://github.com/sipsorcery-org/sipsorcery/blob/master/LICENSE.md). The pinned package includes its license in the local NuGet cache. This demo does not enable the library's music, noise, or synthesized test-tone sources.
