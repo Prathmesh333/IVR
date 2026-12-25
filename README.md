@@ -8,6 +8,9 @@ One caller at a time is supported.
 
 ## Start here
 
+- [Local Marathi HR demo](bank-local/README.md) — optional Python tools, fictional employee records, keypad verification and local Indic TTS.
+- [HR integration architecture](bank-local/ARCHITECTURE.md) — current LAN setup and proposed telecom integration.
+
 - [Manual installation and Linphone setup](docs/MANUAL-GUIDE.md)
 - [Create your own audio/menu pack](docs/CUSTOM-MENUS.md)
 - [Windows portable downloads](https://github.com/Prathmesh333/IVR/releases)

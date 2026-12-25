@@ -31,8 +31,14 @@ var data = pack.Menu; var audio = pack.Audio;
 if (args.Contains("--validate-menu")) { Console.WriteLine("Menu structure valid: " + pack.Manifest.Name); audio.Report(data, false); return; }
 if (args.Contains("--check-audio")) { audio.Report(data, true); return; }
 bool transportOnly = args.Contains("--transport-only");
-if (!transportOnly) audio.Report(data, true);
-else Console.WriteLine("DIAGNOSTIC MODE: silent RTP transport test only; no voice prompts.");
+bool bankApi = args.Contains("--bank-api");
+bool hrIdentity = args.Contains("--hr-identity");
+var allowedIdentities = hrIdentity
+    ? JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(Path.Combine(root, "..", "bank-local", "identities.json")))!.Keys.ToHashSet(StringComparer.Ordinal)
+    : null;
+if (!transportOnly && !bankApi) audio.Report(data, true);
+else if (transportOnly) Console.WriteLine("DIAGNOSTIC MODE: silent RTP transport test only; no voice prompts.");
+if (bankApi && transportOnly) throw new ArgumentException("Choose either --bank-api or --transport-only.");
 var ip = GetArg("--ip") ?? settings.ListenAddress;
 if (ip == "auto") ip = NetworkInterface.GetAllNetworkInterfaces()
     .Where(n => n.OperationalStatus == OperationalStatus.Up && n.GetIPProperties().GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork))
@@ -58,7 +64,7 @@ Console.CancelKeyPress += (_, e) => { e.Cancel = true; shutdown.Cancel(); };
 var transport = new SIPTransport();
 transport.AddSIPChannel(new SIPUDPChannel(new IPEndPoint(address, settings.SipPort)));
 int busy = 0; Task? activeCall = null;
-Console.WriteLine($"\nLOCAL IVR — {pack.Manifest.Name}\nCall sip:{settings.Extension}@{address}:{settings.SipPort} from Linphone on the same Wi-Fi.\nSIP UDP {settings.SipPort}; RTP/RTCP {settings.RtpPort}-{settings.RtpPort + 1}. One caller at a time.\nPack: {pack.Directory}\nNavigation: {string.Join(", ", data.Navigation.Select(k => k.Key + "=" + k.Value))}\nCtrl+C stops the server.");
+Console.WriteLine($"\nLOCAL IVR — {(bankApi ? "Python Marathi demo" : pack.Manifest.Name)}\nCall sip:{settings.Extension}@{address}:{settings.SipPort} from Linphone on the same Wi-Fi.\nSIP UDP {settings.SipPort}; RTP/RTCP {settings.RtpPort}-{settings.RtpPort + 1}. One caller at a time.\nNavigation: {(bankApi ? "Follow the spoken menu" : string.Join(", ", data.Navigation.Select(k => k.Key + "=" + k.Value)))}\nCtrl+C stops the server.");
 transport.SIPTransportRequestReceived += async (local, remote, request) =>
 {
     try
@@ -69,6 +75,15 @@ transport.SIPTransportRequestReceived += async (local, remote, request) =>
             return;
         }
         if (request.Header.To.ToTag != null) return;
+        if (hrIdentity && request.Method is SIPMethodsEnum.REGISTER or SIPMethodsEnum.INVITE)
+        {
+            string identity = request.Header.From.FromURI.User ?? "";
+            if (!allowedIdentities!.Contains(identity))
+            {
+                await transport.SendResponseAsync(remote, SIPResponse.GetResponse(request, SIPResponseStatusCodesEnum.Forbidden, null));
+                return;
+            }
+        }
         if (request.Method is SIPMethodsEnum.REGISTER or SIPMethodsEnum.OPTIONS)
         {
             var response = SIPResponse.GetResponse(request, SIPResponseStatusCodesEnum.Ok, null);
@@ -119,6 +134,11 @@ async Task ServeCall(SIPRequest request, SIPEndPoint remote)
         Log($"Media target: {media.AudioDestinationEndPoint}");
         Log("Call answered; menu main");
         await Task.Delay(250, callCts.Token);
+        if (bankApi)
+        {
+            await RunBankApi(request.Header.From.FromURI.User ?? "", callCts.Token);
+            return;
+        }
         string prompt = engine.Prompt;
         while (!callCts.IsCancellationRequested)
         {
@@ -156,6 +176,7 @@ async Task ServeCall(SIPRequest request, SIPEndPoint remote)
             }
         }
     }
+
     catch (OperationCanceledException) { Log("Call ended/disconnected or reached duration limit"); }
     catch (Exception ex) { Log($"Call error: {ex.Message}"); }
     finally
@@ -171,6 +192,98 @@ async Task ServeCall(SIPRequest request, SIPEndPoint remote)
         Log($"Call closed; audioPacketsSent={sentPackets}");
     }
 
+    async Task RunBankApi(string caller, CancellationToken ct)
+    {
+        // Loopback only. Caller is a fictional demo identifier, never authentication.
+        using var client = new HttpClient { BaseAddress = new Uri("http://127.0.0.1:8082"), Timeout = TimeSpan.FromSeconds(15) };
+        static StringContent JsonBody(object value) => new(JsonSerializer.Serialize(value), Encoding.UTF8, "application/json");
+        string state = "main";
+        string? digit = null;
+        int idle = 0;
+        int pinFailures = 0;
+        while (!ct.IsCancellationRequested)
+        {
+            using var stepBody = JsonBody(new { state, digit, caller });
+            using var response = await client.PostAsync("/step", stepBody, ct);
+            response.EnsureSuccessStatusCode();
+            using var result = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+            state = result.RootElement.GetProperty("state").GetString()!;
+            string prompt = result.RootElement.GetProperty("prompt").GetString()!;
+            if (result.RootElement.TryGetProperty("tool", out var tool))
+                Console.WriteLine($"Tool {tool.GetString()}: {result.RootElement.GetProperty("data")}");
+            Console.WriteLine("Marathi reply: " + prompt);
+            using var speechBody = JsonBody(new { text = prompt });
+            using var speech = await client.PostAsync("/audio", speechBody, ct);
+            speech.EnsureSuccessStatusCode();
+            using var pcm = new MemoryStream(await speech.Content.ReadAsByteArrayAsync(ct));
+            using var playCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            using var readCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            var playback = media.AudioExtrasSource.SendAudioFromStream(pcm, AudioSamplingRatesEnum.Rate8KHz).WaitAsync(playCts.Token);
+            if (state == "end") { await playback; return; }
+            if (state == "pin")
+            {
+                // Keep the fictional access code in memory for this call only.
+                // Never log individual verification digits or the completed code.
+                using var pinCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                var code = new StringBuilder(4);
+                try
+                {
+                    for (int i = 0; i < 4; i++)
+                    {
+                        char key = await keys.Reader.ReadAsync(pinCts.Token).AsTask()
+                            .WaitAsync(TimeSpan.FromSeconds(settings.IdleSeconds), ct);
+                        if (i == 0)
+                        {
+                            playCts.Cancel();
+                            media.AudioExtrasSource.CancelSendAudioFromStream();
+                            try { await playback; } catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
+                        }
+                        if (key < '0' || key > '9') break;
+                        code.Append(key);
+                    }
+                }
+                catch (TimeoutException) { }
+                finally
+                {
+                    pinCts.Cancel();
+                    playCts.Cancel();
+                    media.AudioExtrasSource.CancelSendAudioFromStream();
+                }
+                using var verifyBody = JsonBody(new { caller, code = code.ToString() });
+                using var verification = await client.PostAsync("/verify", verifyBody, ct);
+                verification.EnsureSuccessStatusCode();
+                using var verdict = JsonDocument.Parse(await verification.Content.ReadAsStringAsync(ct));
+                bool ok = verdict.RootElement.GetProperty("ok").GetBoolean();
+                state = ok ? verdict.RootElement.GetProperty("state").GetString()!
+                    : (++pinFailures >= 3 ? "locked" : "pin_error");
+                digit = null;
+                Log(ok ? "Demo access code verified" : "Demo access code rejected");
+                continue;
+            }
+            var read = keys.Reader.ReadAsync(readCts.Token).AsTask();
+            if (await Task.WhenAny(playback, read) == playback)
+            {
+                await playback;
+                try { await read.WaitAsync(TimeSpan.FromSeconds(settings.IdleSeconds), ct); }
+                catch (TimeoutException) { readCts.Cancel(); }
+            }
+            if (read.IsCompletedSuccessfully)
+            {
+                playCts.Cancel();
+                media.AudioExtrasSource.CancelSendAudioFromStream();
+                try { await playback; } catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
+                digit = (await read).ToString();
+                idle = 0;
+                Log("Bank demo DTMF " + digit);
+            }
+            else
+            {
+                ct.ThrowIfCancellationRequested();
+                if (++idle >= 2) return;
+                digit = "#";
+            }
+        }
+    }
     async Task Play(string id, CancellationToken ct)
     {
         if (transportOnly)

@@ -39,13 +39,24 @@ public static class Probe
             }
         };
         var transport = new SIPTransport();
+        if (args.Contains("--trace-identity"))
+        {
+            transport.SIPRequestOutTraceEvent += (_, _, req) => Console.WriteLine($"SIP From user: {req.Header.From?.FromURI?.User}");
+            transport.SIPResponseInTraceEvent += (_, _, res) => Console.WriteLine($"SIP response: {res.StatusCode}");
+        }
         transport.AddSIPChannel(new SIPUDPChannel(new IPEndPoint(localAddress, 0)));
         var ua = new SIPUserAgent(transport, null);
         bool hungup = false;
         ua.OnCallHungup += _ => hungup = true;
         try
         {
-            bool answered = await ua.Call(target, null, null, media).WaitAsync(TimeSpan.FromSeconds(15));
+            string identity = Option("--identity", "");
+            bool answered;
+            if (identity.Length > 0)
+            {
+                answered = await ua.Call(target, identity, null, media).WaitAsync(TimeSpan.FromSeconds(15));
+            }
+            else answered = await ua.Call(target, null, null, media).WaitAsync(TimeSpan.FromSeconds(15));
             if (!answered) throw new Exception("SIP call was not answered.");
             if (args.Contains("--signaling-only"))
             {
@@ -63,7 +74,7 @@ public static class Probe
             await Task.Delay(1500);
             Console.WriteLine($"RTP statistics: received={media.AudioRtcpSession?.PacketsReceivedCount}, sent={media.AudioRtcpSession?.PacketsSentCount}");
             if (packets < 10 || (!args.Contains("--allow-silence") && voicePackets < 5)) throw new Exception($"Insufficient received audio: packets={packets}, active={voicePackets}");
-            Console.WriteLine($"PASS: SIP answered; received {packets} G.711 RTP packets ({voicePackets} non-silent); sent DTMF {digits}; remoteHungup={hungup}.");
+            Console.WriteLine($"PASS: SIP answered; received {packets} G.711 RTP packets ({voicePackets} non-silent); sent {digits.Length} DTMF keys; remoteHungup={hungup}.");
         }
         finally
         {

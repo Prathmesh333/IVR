@@ -1,0 +1,26 @@
+[
+  {
+    "id": "101", "name": "आशा पाटील", "department": "Operations",
+    "role": "Operations Associate", "present_days": 22, "leave_days": 8,
+    "overtime_hours": 6, "basic_salary": 30000, "payroll_status": "paid",
+    "report_status": "ready", "system_status": "ok"
+  },
+  {
+    "id": "102", "name": "राहुल शिंदे", "department": "Finance",
+    "role": "Accounts Executive", "present_days": 20, "leave_days": 5,
+    "overtime_hours": 4, "basic_salary": 28000, "payroll_status": "processing",
+    "report_status": "pending", "system_status": "issue"
+  },
+  {
+    "id": "103", "name": "मीरा जोशी", "department": "Human Resources",
+    "role": "HR Executive", "present_days": 21, "leave_days": 12,
+    "overtime_hours": 2, "basic_salary": 35000, "payroll_status": "paid",
+    "report_status": "ready", "system_status": "ok"
+  },
+  {
+    "id": "104", "name": "अमोल देशमुख", "department": "IT Support",
+    "role": "Support Engineer", "present_days": 19, "leave_days": 3,
+    "overtime_hours": 9, "basic_salary": 32000, "payroll_status": "processing",
+    "report_status": "pending", "system_status": "issue"
+  }
+]
